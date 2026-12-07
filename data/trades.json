@@ -4,43 +4,43 @@
   "peakCapital": 100000,
   "maxDrawdownPct": 0,
   "totalFees": 0,
-  "lastRun": "2026-12-07T10:48:03.949Z",
+  "lastRun": "2026-12-07T11:11:49.822Z",
   "dailyLosses": {
     "date": "2026-12-07",
     "count": 0
   },
   "regimes": {
     "B-BTC_USDT": {
-      "price": 47673.51,
+      "price": 47662,
       "regime": "RANGING",
-      "adx": 18.4,
-      "rsi": 18,
-      "signalStatus": "RSI Ready (18.0) — need price ≤ BB Low (47500.3)",
-      "updatedAt": "2026-12-07T10:48:02.599Z"
+      "adx": 13.9,
+      "rsi": 24.8,
+      "signalStatus": "RSI Ready (24.8) — need price ≤ BB Low (47420.2)",
+      "updatedAt": "2026-12-07T11:11:48.837Z"
     },
     "B-ETH_USDT": {
-      "price": 1486.02,
+      "price": 1480.49,
       "regime": "RANGING",
-      "adx": 1.4,
-      "rsi": 6.2,
-      "signalStatus": "RSI Ready (6.2) — need price ≤ BB Low (1482.1)",
-      "updatedAt": "2026-12-07T10:48:02.839Z"
+      "adx": 0.9,
+      "rsi": 6.1,
+      "signalStatus": "RSI Ready (6.1) — need price ≤ BB Low (1475.3)",
+      "updatedAt": "2026-12-07T11:11:49.075Z"
     },
     "B-SOL_USDT": {
-      "price": 62.16,
+      "price": 62.14,
       "regime": "RANGING",
-      "adx": 2.6,
-      "rsi": 20.1,
-      "signalStatus": "RSI Ready (20.1) — need price ≤ BB Low (62.09)",
-      "updatedAt": "2026-12-07T10:48:03.274Z"
+      "adx": 9.9,
+      "rsi": 33.6,
+      "signalStatus": "Ranging: Need RSI < 32 or > 68 (BB: 61.88 – 63.04)",
+      "updatedAt": "2026-12-07T11:11:49.331Z"
     },
     "B-XRP_USDT": {
-      "price": 0.8054,
-      "regime": "DEAD",
-      "adx": 24.1,
-      "rsi": 38.6,
-      "signalStatus": "Standby: ADX 20–25 (transitional)",
-      "updatedAt": "2026-12-07T10:48:03.520Z"
+      "price": 0.7981,
+      "regime": "TRENDING",
+      "adx": 25.8,
+      "rsi": 32.8,
+      "signalStatus": "Bullish Trend: RSI 32.8 (need > 40)",
+      "updatedAt": "2026-12-07T11:11:49.575Z"
     },
     "B-DOGE_USDT": {
       "price": 0.05877,
@@ -48,7 +48,7 @@
       "adx": 50.7,
       "rsi": 54,
       "signalStatus": "Bullish Trend: Waiting for dip to VWAP (0.05852)",
-      "updatedAt": "2026-12-07T10:48:03.949Z"
+      "updatedAt": "2026-12-07T11:11:49.822Z"
     }
   },
   "openPositions": [],
@@ -64,6 +64,10 @@
     },
     {
       "time": "2026-12-07T10:48:03.949Z",
+      "equity": 100000
+    },
+    {
+      "time": "2026-12-07T11:11:49.822Z",
       "equity": 100000
     }
   ],
