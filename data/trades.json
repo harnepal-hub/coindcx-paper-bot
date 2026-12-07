@@ -4,43 +4,43 @@
   "peakCapital": 100000,
   "maxDrawdownPct": 0,
   "totalFees": 0,
-  "lastRun": "2026-12-07T10:42:57.600Z",
+  "lastRun": "2026-12-07T10:48:03.949Z",
   "dailyLosses": {
     "date": "2026-12-07",
     "count": 0
   },
   "regimes": {
     "B-BTC_USDT": {
-      "price": 47746.02,
-      "regime": "DEAD",
-      "adx": 21.4,
-      "rsi": 20.7,
-      "signalStatus": "Standby: ADX 20–25 (transitional)",
-      "updatedAt": "2026-12-07T10:42:56.122Z"
+      "price": 47673.51,
+      "regime": "RANGING",
+      "adx": 18.4,
+      "rsi": 18,
+      "signalStatus": "RSI Ready (18.0) — need price ≤ BB Low (47500.3)",
+      "updatedAt": "2026-12-07T10:48:02.599Z"
     },
     "B-ETH_USDT": {
-      "price": 1488.6,
+      "price": 1486.02,
       "regime": "RANGING",
-      "adx": 2.8,
-      "rsi": 12.5,
-      "signalStatus": "RSI Ready (12.5) — need price ≤ BB Low (1484.8)",
-      "updatedAt": "2026-12-07T10:42:56.351Z"
+      "adx": 1.4,
+      "rsi": 6.2,
+      "signalStatus": "RSI Ready (6.2) — need price ≤ BB Low (1482.1)",
+      "updatedAt": "2026-12-07T10:48:02.839Z"
     },
     "B-SOL_USDT": {
-      "price": 62.22,
+      "price": 62.16,
       "regime": "RANGING",
       "adx": 2.6,
-      "rsi": 34.4,
-      "signalStatus": "Ranging: Need RSI < 32 or > 68 (BB: 62.16 – 63.06)",
-      "updatedAt": "2026-12-07T10:42:56.580Z"
+      "rsi": 20.1,
+      "signalStatus": "RSI Ready (20.1) — need price ≤ BB Low (62.09)",
+      "updatedAt": "2026-12-07T10:48:03.274Z"
     },
     "B-XRP_USDT": {
-      "price": 0.8087,
+      "price": 0.8054,
       "regime": "DEAD",
       "adx": 24.1,
-      "rsi": 45.5,
+      "rsi": 38.6,
       "signalStatus": "Standby: ADX 20–25 (transitional)",
-      "updatedAt": "2026-12-07T10:42:57.336Z"
+      "updatedAt": "2026-12-07T10:48:03.520Z"
     },
     "B-DOGE_USDT": {
       "price": 0.05877,
@@ -48,7 +48,7 @@
       "adx": 50.7,
       "rsi": 54,
       "signalStatus": "Bullish Trend: Waiting for dip to VWAP (0.05852)",
-      "updatedAt": "2026-12-07T10:42:57.600Z"
+      "updatedAt": "2026-12-07T10:48:03.949Z"
     }
   },
   "openPositions": [],
@@ -60,6 +60,10 @@
     },
     {
       "time": "2026-12-07T10:42:57.600Z",
+      "equity": 100000
+    },
+    {
+      "time": "2026-12-07T10:48:03.949Z",
       "equity": 100000
     }
   ],
