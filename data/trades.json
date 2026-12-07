@@ -4,9 +4,48 @@
   "peakCapital": 100000,
   "maxDrawdownPct": 0,
   "totalFees": 0,
-  "lastRun": null,
-  "dailyLosses": { "date": "", "count": 0 },
-  "regimes": {},
+  "lastRun": "2026-12-07T10:28:30.174Z",
+  "dailyLosses": {
+    "date": "2026-12-07",
+    "count": 0
+  },
+  "regimes": {
+    "B-BTC_USDT": {
+      "price": 47875,
+      "regime": "RANGING",
+      "adx": 5.4,
+      "rsi": 13.6,
+      "updatedAt": "2026-12-07T10:28:28.344Z"
+    },
+    "B-ETH_USDT": {
+      "price": 1492.53,
+      "regime": "RANGING",
+      "adx": 15.1,
+      "rsi": 9.5,
+      "updatedAt": "2026-12-07T10:28:29.370Z"
+    },
+    "B-SOL_USDT": {
+      "price": 62.41,
+      "regime": "TRENDING",
+      "adx": 27.5,
+      "rsi": 36.3,
+      "updatedAt": "2026-12-07T10:28:29.649Z"
+    },
+    "B-XRP_USDT": {
+      "price": 0.8103,
+      "regime": "TRENDING",
+      "adx": 45.2,
+      "rsi": 51.8,
+      "updatedAt": "2026-12-07T10:28:29.920Z"
+    },
+    "B-DOGE_USDT": {
+      "price": 0.05877,
+      "regime": "TRENDING",
+      "adx": 50.7,
+      "rsi": 54,
+      "updatedAt": "2026-12-07T10:28:30.174Z"
+    }
+  },
   "openPositions": [],
   "closedTrades": []
 }
