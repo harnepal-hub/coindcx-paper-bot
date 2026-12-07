@@ -1,0 +1,12 @@
+{
+  "initialCapital": 100000,
+  "capital": 100000,
+  "peakCapital": 100000,
+  "maxDrawdownPct": 0,
+  "totalFees": 0,
+  "lastRun": null,
+  "dailyLosses": { "date": "", "count": 0 },
+  "regimes": {},
+  "openPositions": [],
+  "closedTrades": []
+}
