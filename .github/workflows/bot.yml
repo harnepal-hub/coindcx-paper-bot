@@ -1,0 +1,31 @@
+name: CoinDCX 24/7 Paper Trading Bot
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run Trading Engine
+        run: node engine.js
+
+      - name: Commit updated trades
+        run: |
+          git config --local user.email "bot@github.com"
+          git config --local user.name "PaperBot"
+          git add data/trades.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update paper trades" && git push)
