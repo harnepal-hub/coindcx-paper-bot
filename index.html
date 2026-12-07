@@ -4,69 +4,165 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CoinDCX 24/7 Regime Paper Bot</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; }
-    .container { max-width: 1100px; margin: auto; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; }
+    .container { max-width: 1180px; margin: auto; }
     h1, h2 { margin-top: 0; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    h2 { font-size: 18px; margin-bottom: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 24px; }
     .card { background: #1e293b; padding: 16px; border-radius: 10px; border: 1px solid #334155; }
-    .label { font-size: 12px; color: #94a3b8; text-transform: uppercase; }
+    .label { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
     .val { font-size: 22px; font-weight: 700; margin-top: 6px; }
-    .pos { color: #22c55e; } .neg { color: #ef4444; }
-    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; margin-bottom: 24px; }
+    .pos { color: #22c55e; } .neg { color: #ef4444; } .muted { color: #94a3b8; }
+    .chart-box { background: #1e293b; padding: 16px; border-radius: 10px; border: 1px solid #334155; margin-bottom: 24px; height: 260px; }
+    .table-wrap { overflow-x: auto; margin-bottom: 24px; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; }
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #334155; font-size: 14px; }
-    th { background: #0b1220; color: #94a3b8; }
-    .badge { padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    th { background: #0b1220; color: #94a3b8; font-weight: 600; }
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-block; }
     .TRENDING { background: #1d4ed8; } .RANGING { background: #0f766e; }
     .HIGH_VOL { background: #b91c1c; } .DEAD { background: #475569; }
+    .status-text { color: #cbd5e1; font-size: 13px; }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>CoinDCX 24/7 Paper Trading Dashboard</h1>
-    <p id="lastRun" style="color:#94a3b8;font-size:13px;">Loading...</p>
+    <p id="lastRun" class="muted" style="font-size:13px;margin-bottom:20px;">Loading...</p>
 
     <div class="grid" id="kpis"></div>
 
-    <h2>Live 15m Market Regimes (Top 5 Pairs)</h2>
-    <table id="regimeTable"><thead><tr><th>Pair</th><th>Price (USDT)</th><th>Regime</th><th>ADX (14)</th><th>RSI (14)</th></tr></thead><tbody></tbody></table>
+    <h2>Equity Curve (Realized + Floating ₹)</h2>
+    <div class="chart-box">
+      <canvas id="equityChart"></canvas>
+    </div>
+
+    <h2>Live 15m Market Regimes & Signal Proximity (Top 5 Pairs)</h2>
+    <div class="table-wrap">
+      <table id="regimeTable">
+        <thead><tr><th>Pair</th><th>Price (USDT)</th><th>Regime</th><th>ADX (14)</th><th>RSI (14)</th><th>Signal Status / Proximity</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
 
     <h2>Open Positions</h2>
-    <table id="openTable"><thead><tr><th>Pair</th><th>Side</th><th>Strategy</th><th>Entry</th><th>SL</th><th>TP</th><th>Size (₹)</th></tr></thead><tbody></tbody></table>
+    <div class="table-wrap">
+      <table id="openTable">
+        <thead><tr><th>Pair</th><th>Side</th><th>Strategy</th><th>Entry</th><th>Current</th><th>SL</th><th>TP</th><th>Size (₹)</th><th>Floating PnL</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
 
     <h2>Closed Trades</h2>
-    <table id="closedTable"><thead><tr><th>Pair</th><th>Side</th><th>Strategy</th><th>Reason</th><th>Fees (₹)</th><th>Net PnL (₹)</th><th>Closed At</th></tr></thead><tbody></tbody></table>
+    <div class="table-wrap">
+      <table id="closedTable">
+        <thead><tr><th>Pair</th><th>Side</th><th>Strategy</th><th>Reason</th><th>Fees (₹)</th><th>Net PnL (₹)</th><th>Closed At (IST)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
   </div>
 
   <script>
+    let chartInstance = null;
+
     async function load() {
       const res = await fetch('./data/trades.json?t=' + Date.now());
       const d = await res.json();
-      document.getElementById('lastRun').textContent = 'Last Bot Run (IST): ' + (d.lastRun ? new Date(d.lastRun).toLocaleString('en-IN') : 'Waiting for first run');
+      document.getElementById('lastRun').textContent =
+        'Last Bot Run (IST): ' + (d.lastRun ? new Date(d.lastRun).toLocaleString('en-IN') : 'Waiting for first run');
 
       const pnl = d.capital - d.initialCapital;
+      const floating = d.floatingPnl || 0;
       const wins = d.closedTrades.filter(t => t.netPnl > 0).length;
       const winRate = d.closedTrades.length ? ((wins / d.closedTrades.length) * 100).toFixed(1) : '0.0';
 
       document.getElementById('kpis').innerHTML = `
         <div class="card"><div class="label">Capital</div><div class="val">₹${d.capital.toFixed(0)}</div></div>
-        <div class="card"><div class="label">Net PnL</div><div class="val ${pnl >= 0 ? 'pos' : 'neg'}">${pnl >= 0 ? '+' : ''}₹${pnl.toFixed(0)}</div></div>
+        <div class="card"><div class="label">Realized PnL</div><div class="val ${pnl >= 0 ? 'pos' : 'neg'}">${pnl >= 0 ? '+' : ''}₹${pnl.toFixed(0)}</div></div>
+        <div class="card"><div class="label">Floating PnL</div><div class="val ${floating >= 0 ? 'pos' : 'neg'}">${floating >= 0 ? '+' : ''}₹${floating.toFixed(0)}</div></div>
         <div class="card"><div class="label">Win Rate</div><div class="val">${winRate}% (${d.closedTrades.length})</div></div>
         <div class="card"><div class="label">Max Drawdown</div><div class="val neg">${d.maxDrawdownPct}%</div></div>
         <div class="card"><div class="label">Fees Paid</div><div class="val">₹${d.totalFees.toFixed(0)}</div></div>
       `;
 
+      // Equity Curve Chart
+      const history = (d.equityHistory && d.equityHistory.length)
+        ? d.equityHistory
+        : [{ time: d.lastRun || new Date().toISOString(), equity: d.capital }];
+
+      const labels = history.map(pt => new Date(pt.time).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
+      const values = history.map(pt => pt.equity);
+
+      const ctx = document.getElementById('equityChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Total Equity (₹)',
+            data: values,
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.12)',
+            borderWidth: 2,
+            pointRadius: values.length > 40 ? 0 : 3,
+            fill: true,
+            tension: 0.25
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 }, grid: { color: '#334155' } },
+            y: { ticks: { color: '#94a3b8', callback: v => '₹' + v }, grid: { color: '#334155' } }
+          }
+        }
+      });
+
       document.querySelector('#regimeTable tbody').innerHTML = Object.entries(d.regimes).map(([p, r]) => `
-        <tr><td>${p}</td><td>${r.price}</td><td><span class="badge ${r.regime}">${r.regime}</span></td><td>${r.adx}</td><td>${r.rsi}</td></tr>
+        <tr>
+          <td><strong>${p}</strong></td>
+          <td>${r.price}</td>
+          <td><span class="badge ${r.regime}">${r.regime}</span></td>
+          <td>${r.adx}</td>
+          <td>${r.rsi}</td>
+          <td class="status-text">${r.signalStatus || 'Monitoring...'}</td>
+        </tr>
       `).join('');
 
       document.querySelector('#openTable tbody').innerHTML = d.openPositions.length
-        ? d.openPositions.map(p => `<tr><td>${p.pair}</td><td>${p.side}</td><td>${p.strategy}</td><td>${p.entryPrice}</td><td>${p.sl}</td><td>${p.tp}</td><td>₹${p.notionalInr}</td></tr>`).join('')
-        : '<tr><td colspan="7" style="color:#94a3b8;">No open positions</td></tr>';
+        ? d.openPositions.map(p => {
+            const fp = p.floatingPnl || 0;
+            return `<tr>
+              <td><strong>${p.pair}</strong></td>
+              <td>${p.side}</td>
+              <td>${p.strategy}</td>
+              <td>${p.entryPrice}</td>
+              <td>${p.currentPrice || p.entryPrice}</td>
+              <td>${p.sl}</td>
+              <td>${p.tp}</td>
+              <td>₹${p.notionalInr}</td>
+              <td class="${fp >= 0 ? 'pos' : 'neg'}"><strong>${fp >= 0 ? '+' : ''}₹${fp}</strong></td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="9" class="muted">No open positions</td></tr>';
 
       document.querySelector('#closedTable tbody').innerHTML = d.closedTrades.length
-        ? d.closedTrades.map(t => `<tr><td>${t.pair}</td><td>${t.side}</td><td>${t.strategy}</td><td>${t.reason}</td><td>₹${t.fees}</td><td class="${t.netPnl >= 0 ? 'pos' : 'neg'}">${t.netPnl >= 0 ? '+' : ''}₹${t.netPnl}</td><td>${new Date(t.exitTime).toLocaleString('en-IN')}</td></tr>`).join('')
-        : '<tr><td colspan="7" style="color:#94a3b8;">No closed trades yet</td></tr>';
+        ? d.closedTrades.map(t => `
+            <tr>
+              <td><strong>${t.pair}</strong></td>
+              <td>${t.side}</td>
+              <td>${t.strategy}</td>
+              <td>${t.reason}</td>
+              <td>₹${t.fees}</td>
+              <td class="${t.netPnl >= 0 ? 'pos' : 'neg'}"><strong>${t.netPnl >= 0 ? '+' : ''}₹${t.netPnl}</strong></td>
+              <td>${new Date(t.exitTime).toLocaleString('en-IN')}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="7" class="muted">No closed trades yet</td></tr>';
     }
     load();
   </script>

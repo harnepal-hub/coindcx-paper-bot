@@ -9,8 +9,16 @@ const CONFIG = {
   riskPerTradePct: 0.012, // 1.2% risk per trade (~₹1,200 on ₹1L)
   makerFeeRate: 0.0002 * 1.18, // 0.02% + 18% GST
   maxOpenPositions: 2,
-  maxDailyLosses: 2
+  maxDailyLosses: 2,
+  maxEquityPoints: 500
 };
+
+function fmtPrice(p) {
+  if (p >= 1000) return p.toFixed(1);
+  if (p >= 10) return p.toFixed(2);
+  if (p >= 1) return p.toFixed(4);
+  return p.toFixed(5);
+}
 
 async function fetchCandles(pair, interval, limit = 220) {
   const url = `https://public.coindcx.com/market_data/candles/?pair=${pair}&interval=${interval}&limit=${limit}`;
@@ -96,6 +104,10 @@ function calcVWAP(candles) {
 
 async function run() {
   const state = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+  if (!Array.isArray(state.equityHistory)) {
+    state.equityHistory = [{ time: state.lastRun || new Date().toISOString(), equity: Number(state.capital.toFixed(2)) }];
+  }
+
   const today = new Date().toISOString().slice(0, 10);
   if (state.dailyLosses.date !== today) state.dailyLosses = { date: today, count: 0 };
 
@@ -122,15 +134,32 @@ async function run() {
       else if (adx > 25) regime = 'TRENDING';
       else if (adx < 20) regime = 'RANGING';
 
-      state.regimes[pair] = {
-        price: latest5.close,
-        regime,
-        adx: Number(adx.toFixed(1)),
-        rsi: Number(rsi.toFixed(1)),
-        updatedAt: new Date().toISOString()
-      };
+      let signalStatus = 'Waiting for setup';
+      if (regime === 'HIGH_VOL') {
+        signalStatus = 'Paused: High volatility (ATR spike)';
+      } else if (regime === 'DEAD') {
+        signalStatus = 'Standby: ADX 20–25 (transitional)';
+      } else if (regime === 'TRENDING') {
+        if (latest5.close > ema200) {
+          signalStatus = rsi <= 40
+            ? `Bullish Trend: RSI ${rsi.toFixed(1)} (need > 40)`
+            : `Bullish Trend: Waiting for dip to VWAP (${fmtPrice(vwap)})`;
+        } else {
+          signalStatus = rsi >= 60
+            ? `Bearish Trend: RSI ${rsi.toFixed(1)} (need < 60)`
+            : `Bearish Trend: Waiting for rally to VWAP (${fmtPrice(vwap)})`;
+        }
+      } else if (regime === 'RANGING') {
+        if (rsi < 32) {
+          signalStatus = `RSI Ready (${rsi.toFixed(1)}) — need price ≤ BB Low (${fmtPrice(bb.lower)})`;
+        } else if (rsi > 68) {
+          signalStatus = `RSI Ready (${rsi.toFixed(1)}) — need price ≥ BB High (${fmtPrice(bb.upper)})`;
+        } else {
+          signalStatus = `Ranging: Need RSI < 32 or > 68 (BB: ${fmtPrice(bb.lower)} – ${fmtPrice(bb.upper)})`;
+        }
+      }
 
-      // 1. Check Open Position Exit (SL / TP)
+      // 1. Check Open Position Exit (SL / TP) & Live Floating PnL
       const openIdx = state.openPositions.findIndex(p => p.pair === pair);
       if (openIdx !== -1) {
         const pos = state.openPositions[openIdx];
@@ -169,29 +198,50 @@ async function run() {
             netPnl: Number(netPnl.toFixed(2))
           });
           state.openPositions.splice(openIdx, 1);
+          signalStatus = `Closed ${pos.side} (${reason})`;
+        } else {
+          const livePct = pos.side === 'LONG'
+            ? (latest5.close - pos.entryPrice) / pos.entryPrice
+            : (pos.entryPrice - latest5.close) / pos.entryPrice;
+          pos.currentPrice = latest5.close;
+          pos.floatingPnl = Number((pos.notionalInr * livePct).toFixed(2));
+          signalStatus = `Active ${pos.side} position`;
         }
+
+        state.regimes[pair] = {
+          price: latest5.close,
+          regime,
+          adx: Number(adx.toFixed(1)),
+          rsi: Number(rsi.toFixed(1)),
+          signalStatus,
+          updatedAt: new Date().toISOString()
+        };
         continue;
       }
 
       // 2. Check New Entry Signals
-      if (state.openPositions.length >= CONFIG.maxOpenPositions) continue;
-      if (state.dailyLosses.count >= CONFIG.maxDailyLosses) continue;
-
+      const canTrade = state.openPositions.length < CONFIG.maxOpenPositions && state.dailyLosses.count < CONFIG.maxDailyLosses;
       let side = null, strategy = null, slPct = 0.004, rr = 2.0;
 
-      if (regime === 'TRENDING') {
-        if (latest5.close > ema200 && latest5.low <= vwap && latest5.close > vwap && rsi > 40) {
-          side = 'LONG'; strategy = 'VWAP + 200 EMA';
-        } else if (latest5.close < ema200 && latest5.high >= vwap && latest5.close < vwap && rsi < 60) {
-          side = 'SHORT'; strategy = 'VWAP + 200 EMA';
+      if (canTrade) {
+        if (regime === 'TRENDING') {
+          if (latest5.close > ema200 && latest5.low <= vwap && latest5.close > vwap && rsi > 40) {
+            side = 'LONG'; strategy = 'VWAP + 200 EMA';
+          } else if (latest5.close < ema200 && latest5.high >= vwap && latest5.close < vwap && rsi < 60) {
+            side = 'SHORT'; strategy = 'VWAP + 200 EMA';
+          }
+        } else if (regime === 'RANGING') {
+          rr = 1.2;
+          if (latest5.close <= bb.lower && rsi < 32) {
+            side = 'LONG'; strategy = 'BB + RSI Mean Reversion';
+          } else if (latest5.close >= bb.upper && rsi > 68) {
+            side = 'SHORT'; strategy = 'BB + RSI Mean Reversion';
+          }
         }
-      } else if (regime === 'RANGING') {
-        rr = 1.2;
-        if (latest5.close <= bb.lower && rsi < 32) {
-          side = 'LONG'; strategy = 'BB + RSI Mean Reversion';
-        } else if (latest5.close >= bb.upper && rsi > 68) {
-          side = 'SHORT'; strategy = 'BB + RSI Mean Reversion';
-        }
+      } else if (state.dailyLosses.count >= CONFIG.maxDailyLosses) {
+        signalStatus = 'Daily loss limit reached (paused)';
+      } else {
+        signalStatus = 'Max open positions (2/2) reached';
       }
 
       if (side) {
@@ -207,18 +257,41 @@ async function run() {
           strategy,
           regime,
           entryPrice,
+          currentPrice: entryPrice,
+          floatingPnl: 0,
           sl: Number(sl.toFixed(6)),
           tp: Number(tp.toFixed(6)),
           notionalInr: Number(notionalInr.toFixed(2)),
           entryTime: new Date().toISOString()
         });
+        signalStatus = `Opened ${side} (${strategy})`;
       }
+
+      state.regimes[pair] = {
+        price: latest5.close,
+        regime,
+        adx: Number(adx.toFixed(1)),
+        rsi: Number(rsi.toFixed(1)),
+        signalStatus,
+        updatedAt: new Date().toISOString()
+      };
     } catch (err) {
       console.error(`Error processing ${pair}:`, err.message);
     }
   }
 
+  const totalFloatingPnl = state.openPositions.reduce((sum, p) => sum + (p.floatingPnl || 0), 0);
+  state.floatingPnl = Number(totalFloatingPnl.toFixed(2));
   state.lastRun = new Date().toISOString();
+
+  state.equityHistory.push({
+    time: state.lastRun,
+    equity: Number((state.capital + totalFloatingPnl).toFixed(2))
+  });
+  if (state.equityHistory.length > CONFIG.maxEquityPoints) {
+    state.equityHistory = state.equityHistory.slice(-CONFIG.maxEquityPoints);
+  }
+
   fs.writeFileSync(DATA_FILE, JSON.stringify(state, null, 2));
 }
 
