@@ -1,9 +1,11 @@
 name: CoinDCX 24/7 Paper Trading Bot
 
 on:
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: paper-bot-run
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -28,4 +30,8 @@ jobs:
           git config --local user.email "bot@github.com"
           git config --local user.name "PaperBot"
           git add data/trades.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update paper trades" && git push)
+          if ! git diff --staged --quiet; then
+            git commit -m "Auto-update paper trades"
+            git pull --rebase origin main
+            git push
+          fi
